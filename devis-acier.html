@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Devis acier</title>
+<meta name="claude:search" content="Calculateur de devis pour charpente métallique en Algérie. On saisit profilés, longueurs et quantités; la page calcule les barres de 12 m à acheter, le poids d'acier et le prix HT/TTC en DA. Bilingue arabe et français, avec onglet des profilés (IPE, HEA, IPN) et sauvegarde.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#eef0f2;--card:#fff;--ink:#1c2630;--mute:#5d6b78;--line:#c9d0d6;--acc:#c2410c;--steel:#2f4858}
+@media (prefers-color-scheme:dark){:root{--bg:#14191e;--card:#1d252c;--ink:#e6ebef;--mute:#9aa8b4;--line:#33404a;--acc:#f08a4b;--steel:#8fb3c9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 10px;color:var(--steel)}
+button{font:inherit;background:var(--steel);color:var(--card);border:0;padding:9px 16px;border-radius:4px;cursor:pointer}
+button.sec{background:transparent;color:var(--steel);border:1px solid var(--steel)}
+button.ok{background:var(--acc);color:#fff;font-weight:700;font-size:18px;padding:12px 24px}
+nav{display:flex;gap:6px;border-bottom:4px solid var(--steel);margin-bottom:16px}
+nav button{background:transparent;color:var(--steel);border-radius:4px 4px 0 0}
+nav button.on{background:var(--steel);color:var(--card)}
+section{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:4px}
+input,select,textarea{font:inherit;padding:7px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+.tw{overflow-x:auto;margin-bottom:10px}
+#prows input{min-width:72px;padding:4px}#prows td{padding:2px}#prows td:first-child input{min-width:110px}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{padding:6px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+.n{text-align:end;font-variant-numeric:tabular-nums}
+.sum div{display:flex;justify-content:space-between;padding:3px 0}
+.big{font-size:26px;font-weight:700;color:var(--acc);border-top:2px solid var(--steel);margin-top:6px;padding-top:8px}
+.note{font-size:13px;color:var(--mute)}
+.warn{background:#fde68a;color:#78350f;padding:8px;border-radius:4px;margin-bottom:10px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.stale .tw,.stale .sum,.stale #cut{opacity:.4}
+.bar{border-bottom:1px solid var(--line);padding:6px 0}
+.seg{display:flex;direction:ltr;height:26px;border:1px solid var(--steel);font-size:12px;overflow:hidden}
+.seg span{display:flex;align-items:center;justify-content:center;border-inline-end:2px solid var(--ink);overflow:hidden}
+.seg span.ch{background:repeating-linear-gradient(45deg,transparent 0 5px,var(--line) 5px 10px);border:0}
+body.pv:not(.cut) #cutbox,body.cut #h3,body.cut #resbox>.tw,body.cut #sum{display:none}
+@media print{body:not(.cut) #cutbox,body.cut #h3,body.cut #resbox>.tw,body.cut #sum{display:none}}
+[hidden]{display:none!important}
+body.pv{background:#fff;color:#000}
+body.pv .noprint,body.pv .int{display:none!important}
+body.pv section{border:0;padding:0}
+body.pv input{border:0;background:none;color:#000;padding:0}
+body.pv .big{color:#000}
+@media print{
+ #pvbar{display:none!important}
+ .noprint,.int{display:none!important}
+ body{background:#fff;color:#000}
+ section{border:0;padding:0;margin-bottom:12px}
+ input,select{border:0;background:none;color:#000;padding:0;appearance:none}
+ .big{color:#000}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="actions" id="pvbar" hidden><button id="back"></button><span class="note" id="pvhint"></span></div>
+<header><h1 id="title"></h1><button class="noprint" id="lang"></button></header>
+<nav class="noprint"><button id="tab1"></button><button id="tab2"></button><button id="tab3"></button></nav>
+
+<div id="pg1">
+ <section><div class="grid" id="info"></div></section>
+ <section class="noprint"><h2 id="h1"></h2><div class="tw"><table><thead id="th"></thead><tbody id="rows"></tbody></table></div><button class="sec" id="add"></button></section>
+ <section class="noprint"><h2 id="h2"></h2><div class="grid" id="par"></div></section>
+ <div class="actions noprint"><button class="ok" id="go"></button><button class="sec" id="print"></button><button class="sec" id="save"></button></div>
+ <section id="resbox" hidden>
+  <div class="warn noprint" id="stale" hidden></div>
+  <h2 id="h3"></h2><div class="tw"><table><thead id="rth"></thead><tbody id="res"></tbody></table></div><div class="sum" id="sum"></div>
+  <div id="cutbox"><h2 id="h6"></h2><div id="cut"></div><div class="actions noprint"><button class="sec" id="cutpr"></button></div></div>
+ </section>
+ <p class="note noprint" id="note"></p>
+</div>
+
+<div id="pg2" hidden>
+ <section><h2 id="h4"></h2><label><input id="pf"></label><div class="tw"><table><thead id="pth"></thead><tbody id="prows"></tbody></table></div>
+ <div class="grid" id="newp"></div><div class="actions"><button id="padd"></button></div>
+ <p class="note" id="pnote"></p></section>
+</div>
+<div id="pg3" hidden><section><h2 id="h5"></h2><p class="note" id="bnote"></p><div class="actions"><button id="bgen"></button><button class="sec" id="bload"></button></div><p id="bmsg"></p><textarea id="bbox" rows="9"></textarea></section></div>
+</main>
+<script type="application/json" id="saved"></script>
+<script id="app">
+const HOST=!!(window.claude&&typeof window.claude.use==="function");
+// ===== 1) Profilés par défaut {n: nom, w: kg/m} (modifiable dans l'onglet Profilés) =====
+const K=["n","w","A","Iy","Wy","iy","Iz","Wz","iz"];
+const DEF=[["IPE 80",6.0,7.64,80.14,20.03,3.24,8.49,3.69,1.05],["IPE 100",8.1,10.3,171.0,34.2,4.07,15.92,5.79,1.24],["IPE 120",10.4,13.2,317.8,52.96,4.9,27.67,8.65,1.45],["IPE 140",12.9,16.4,541.2,77.32,5.74,44.92,12.31,1.65],["IPE 160",15.8,20.1,869.3,108.7,6.58,68.31,16.66,1.84],["IPE 180",18.8,23.9,1317,146.3,7.42,100.9,22.16,2.05],["IPE 200",22.4,28.5,1943,194.3,8.26,142.4,28.47,2.24],["IPE 220",26.2,33.4,2772,252,9.11,204.9,37.25,2.48],["IPE 240",30.7,39.1,3892,324.3,9.97,283.6,47.27,2.69],["IPE 270",36.1,45.9,5790,428.9,11.23,419.9,62.2,3.02],["IPE 300",42.2,53.8,8356,557.1,12.46,603.8,80.5,3.35],["IPE 330",49.1,62.6,11770,713.1,13.71,788.1,98.52,3.55],["IPE 360",57.1,72.7,16270,903.6,14.95,1043,122.8,3.79],["IPE 400",66.3,84.5,23130,1156,16.55,1318,146.4,3.95],["IPE 450",77.6,98.8,33740,1500,18.48,1676,176.4,4.12],["IPE 500",90.7,116,48200,1928,20.43,2142,214.2,4.31],["IPE 550",106,134,67120,2441,22.35,2668,254.1,4.45],["IPE 600",122,156,92080,3069,24.3,3387,307.9,4.66],["IPE 80 A",5.0,6.38,64.4,16.5,3.18,6.85,2.98,1.04],["IPE 100 A",6.89,8.78,141.0,28.8,4.01,13.1,4.77,1.22],["IPE 120 A",8.66,11.0,257.0,43.8,4.83,22.4,7.0,1.42],["IPE 140 A",10.5,13.4,435.0,63.3,5.7,36.4,9.98,1.65],["IPE 160 A",12.7,16.2,689.0,87.8,6.53,54.4,13.3,1.83],["IPE 180 A",15.4,19.6,1063,120.0,7.37,81.9,18.0,2.05],["IPE 200 A",18.4,23.5,1591,162.0,8.23,117.0,23.4,2.23],["IPE 220 A",22.2,28.3,2317,214.0,9.05,171.0,31.2,2.46],["IPE 240 A",26.2,33.3,3290,278.0,9.94,240.0,40.0,2.68],["IPE 270 A",30.7,39.1,4917,368.0,11.2,358.0,53.0,3.02],["IPE 300 A",36.5,46.5,7173,483.0,12.4,519.0,69.2,3.34],["IPE 330 A",43.0,54.7,10230,626.0,13.7,685.0,85.6,3.54],["IPE 360 A",50.2,64.0,14520,812.0,15.0,944.0,111.0,3.84],["IPE 400 A",57.4,73.1,20290,1022,16.7,1170,130.0,4.0],["IPE 450 A",67.2,85.6,29760,1331,18.7,1502,158.0,4.19],["IPE 500 A",79.4,101.0,42390,1730,20.6,1939,194.0,4.38],["IPE 550 A",91.1,117.0,59980,2190,22.6,2432,232.0,4.55],["IPE 600 A",108.0,137.0,82920,2778,24.6,3116,283.0,4.77],["HEA 100",16.7,21.2,349,73,4.06,134,27,2.51],["HEA 120",19.9,25.3,606,106,4.89,231,38,3.02],["HEA 140",24.7,31.4,1033,155,5.73,389,56,3.52],["HEA 160",30.4,38.8,1673,220,6.57,616,77,3.98],["HEA 180",35.5,45.3,2510,294,7.45,925,103,4.52],["HEA 200",42.3,53.8,3692,389,8.28,1336,134,4.98],["HEA 220",50.5,64.3,5410,515,9.17,1955,178,5.51],["HEA 240",60.3,76.8,7763,675,10.1,2769,231,6],["HEA 260",68.2,86.8,10455,836,11,3668,282,6.5],["HEA 280",76.4,97.3,13673,1010,11.9,4763,340,7],["HEA 300",88.3,112.5,18263,1200,12.7,6310,421,7.49],["HEA 320",97.6,124,22930,1479,13.6,6985,466,7.49],["HEA 340",105,133,27690,1678,14.4,7436,496,7.46],["HEA 360",112,143,33090,1891,15.2,7887,526,7.43],["HEA 400",125,159,45070,2311,16.8,8564,571,7.34],["HEA 450",140,178,63722,2900,18.9,9465,631,7.29],["HEA 500",155,197.5,86975,3550,21,10367,691,7.24],["HEA 550",166,212,111900,4150,23,10820,721,7.15],["HEA 600",178,226,141200,4790,25,11270,751,7.05],["HEA 650",190,242,175200,5470,26.9,11720,782,6.97],["HEA 700",204,260,215300,6240,28.8,12180,812,6.84],["HEA 800",224,286,303400,7680,32.6,12640,843,6.65],["HEA 900",252,321,422100,9480,36.3,13550,903,6.5],["HEA 1000",272,347,553800,11190,40,14000,934,6.35],["HEB 140",33.7,null,null,null,null,null,null,null],["HEB 160",42.6,null,null,null,null,null,null,null],["HEB 180",51.2,null,null,null,null,null,null,null],["HEB 200",61.3,null,null,null,null,null,null,null],["HEB 220",71.5,null,null,null,null,null,null,null],["HEB 240",83.2,null,null,null,null,null,null,null],["HEB 260",93,null,null,null,null,null,null,null],["HEB 280",103,null,null,null,null,null,null,null],["HEB 300",117,null,null,null,null,null,null,null],["IPN 80",5.95,null,null,null,null,null,null,null],["IPN 100",8.32,null,null,null,null,null,null,null],["IPN 120",11.2,null,null,null,null,null,null,null],["IPN 140",14.4,null,null,null,null,null,null,null],["IPN 160",17.9,null,null,null,null,null,null,null],["IPN 180",21.9,null,null,null,null,null,null,null],["IPN 200",26.3,null,null,null,null,null,null,null],["IPN 220",31.1,null,null,null,null,null,null,null],["IPN 240",36.2,null,null,null,null,null,null,null],["IPN 260",41.9,null,null,null,null,null,null,null],["IPN 280",48.0,null,null,null,null,null,null,null],["IPN 300",54.7,null,null,null,null,null,null,null],["IPN 320",61.1,null,null,null,null,null,null,null],["IPN 340",68.1,null,null,null,null,null,null,null],["IPN 360",76.2,null,null,null,null,null,null,null],["IPN 380",84.0,null,null,null,null,null,null,null],["IPN 400",92.6,null,null,null,null,null,null,null],["IPN 450",115.0,null,null,null,null,null,null,null],["UPN 80",8.64,null,null,null,null,null,null,null],["UPN 100",10.6,null,null,null,null,null,null,null],["UPN 120",13.4,null,null,null,null,null,null,null],["UPN 140",16,null,null,null,null,null,null,null],["UPN 160",18.8,null,null,null,null,null,null,null],["L 60x6",5.42,null,null,null,null,null,null,null],["L 70x7",7.38,null,null,null,null,null,null,null],["L 80x8",9.63,null,null,null,null,null,null,null],["L 100x10",15.1,null,null,null,null,null,null,null]].map(a=>{const o={};K.forEach((k,i)=>{if(a[i]!==null)o[k]=a[i]});return o});
+let PL=DEF;
+try{const s=localStorage.getItem("profils_v5");if(s)PL=JSON.parse(s);else{const old=localStorage.getItem("profils_v3");if(old)JSON.parse(old).forEach(p=>{if(!DEF.some(d=>d.n===p.n))PL=PL.concat([p])})}}catch(e){}
+function savePL(){try{localStorage.setItem("profils_v5",JSON.stringify(PL))}catch(e){}}
+function W(name){const p=PL.find(x=>x.n===name);return p?p.w:0}
+
+// ===== 2) Textes =====
+const T={
+fr:{dir:"ltr",save:"Enregistrer le devis (fichier)",h6:"Plan de coupe",cutpr:"Fiche atelier",rw:"Poids pièces (kg)",ch:"chute",weld:"pièce plus longue que la barre: à abouter (soudure)",kerf:"Trait de coupe non compté.",btn:"العربية",title:"Devis acier",tab1:"Devis",tab2:"Profilés",tab3:"Sauvegarde",h5:"Sauvegarder et reprendre",bnote:"1) Appuyez sur « Créer le code », copiez tout le texte et gardez-le dans Notes. 2) Pour reprendre: collez le texte ici et appuyez sur « Charger ».",bgen:"Créer le code",bload:"Charger",bok:"Chargé.",berr:"Code invalide.",
+ h1:"Pièces (profilé, longueur d'une pièce, quantité)",h2:"Paramètres",h3:"Achat et prix",h4:"Liste des profilés",
+ p:"Profilé",len:"Long. pièce (m)",q:"Qté",tl:"Total (m)",add:"+ Ajouter une ligne",go:"Calculer le devis",print:"Imprimer / Aperçu",back:"← Retour",pvhint:"Pour imprimer ou faire un PDF: menu Export, puis PDF.",
+ nd:"N° devis",cl:"Client",pj:"Projet",dt:"Date",
+ bl:"Longueur d'une barre (m)",pa:"Fourniture acier (DA/kg)",pf:"Main d'œuvre fab.+pose (DA/kg)",oth:"Autres (boulons, peinture, transport) DA",marge:"Marge (%)",tva:"TVA (%)",
+ rp:"Profilé",rl:"Total (m)",rs:"Barres (÷ simple)",rb:"Barres à acheter",rk:"Poids acheté (kg)",rc:"Prix fourniture (DA)",
+ used:"Poids acier utilisé (kg)",bought:"Poids acier acheté (kg)",sup:"Fourniture acier",lab:"Main d'œuvre",oth2:"Autres",ht:"Total HT",tv:"TVA",ttc:"Total TTC (DA)",
+ stale:"Des valeurs ont changé: appuyez sur « Calculer le devis ».",
+ note:"« Barres à acheter » range les pièces dans les barres pour réduire les chutes. Pré-métré indicatif, sans vérification de résistance ni RPA 2024.",
+ pn:"Nom",pw:"Poids (kg/m)",pnew:"Nouveau profilé",padd:"Ajouter",preset:"Réinitialiser la liste",
+ psearch:"Rechercher un profilé (ex: IPE, HEA 200)",pnote:"Axe fort = y (convention Eurocode). Les modifications sont gardées dans ce navigateur."},
+ar:{dir:"rtl",save:"خبي الدوفي (ملف)",h6:"مخطط القص",cutpr:"ورقة الورشة",rw:"وزن القطع (كغ)",ch:"الضايع",weld:"قطعة أطول من البارة: لازم توصيل (لحام)",kerf:"سمك القص ما راهوش محسوب.",btn:"Français",title:"دوفي الحديد",tab1:"الدوفي",tab2:"البروفيلات",tab3:"حفظ",h5:"حفظ واسترجاع الشغل",bnote:"1) اضغط «Créer le code»، انسخ كل النص واحفظو في Notes. 2) باش تكمل: الصق النص هنا واضغط «Charger».",bgen:"Créer le code",bload:"Charger",bok:"تم التحميل.",berr:"الكود غير صحيح.",
+ h1:"القطع (البروفيل، طول القطعة، العدد)",h2:"المعاملات",h3:"الشراء والسعر",h4:"قائمة البروفيلات",
+ p:"البروفيل",len:"طول القطعة (م)",q:"العدد",tl:"المجموع (م)",add:"+ زيد سطر",go:"احسب الدوفي",print:"طباعة / معاينة",back:"← رجوع",pvhint:"للطباعة أو PDF: قائمة Export ثم PDF.",
+ nd:"رقم الدوفي",cl:"الزبون",pj:"المشروع",dt:"التاريخ",
+ bl:"طول الـ barre (م)",pa:"سعر الحديد (دج/كغ)",pf:"اليد العاملة تصنيع+تركيب (دج/كغ)",oth:"مصاريف أخرى (بولون، دهان، نقل) دج",marge:"هامش الربح (%)",tva:"TVA (%)",
+ rp:"البروفيل",rl:"المجموع (م)",rs:"Barres (قسمة بسيطة)",rb:"Barres لازم نشريوها",rk:"وزن المشتريات (كغ)",rc:"سعر الحديد (دج)",
+ used:"وزن الحديد المستعمل (كغ)",bought:"وزن الحديد المشترى (كغ)",sup:"سعر الحديد",lab:"اليد العاملة",oth2:"مصاريف أخرى",ht:"المجموع خارج الرسم",tv:"TVA",ttc:"المجموع بالرسم (دج)",
+ stale:"في قيم تبدلت: اضغط على «احسب الدوفي».",
+ note:"«Barres لازم نشريوها» ترتب القطع داخل الـ barres باش تقل الشوائب. حصر تقريبي بلا تحقق من المقاومة ولا RPA 2024.",
+ pn:"الاسم",pw:"الوزن (كغ/م)",pnew:"بروفيل جديد",padd:"زيد",preset:"رجّع القائمة الأصلية",
+ psearch:"قلّب على بروفيل (مثلا IPE، HEA 200)",pnote:"المحور القوي = y (اصطلاح Eurocode). التعديلات تتحفظ في هذا المتصفح."}};
+let lang="fr",computed=false;
+const P={bl:12,pa:200,pf:120,oth:0,marge:10,tva:19};
+const I={nd:"",cl:"",pj:"",dt:new Date().toISOString().slice(0,10)};
+const rows=[{p:"HEA 240",len:6,q:18},{p:"IPE 360",len:10.2,q:18},{p:"IPE 140",len:5,q:12}];
+const $=id=>document.getElementById(id);
+
+// ===== 3) Affichage =====
+let F="";
+function renderProf(){
+ $("prows").innerHTML=PL.map((p,i)=>({p:p,i:i})).filter(x=>x.p.n.toLowerCase().indexOf(F)>=0).map(x=>`<tr><td><input data-pl="${x.i}" data-f="n" value="${x.p.n}"></td>`+K.slice(1).map(k=>`<td><input type="number" step="any" data-pl="${x.i}" data-f="${k}" value="${x.p[k]===undefined?"":x.p[k]}"></td>`).join("")+`<td><button class="sec" data-pdel="${x.i}">×</button></td></tr>`).join("");
+}
+function render(){
+ const t=T[lang];
+ document.documentElement.lang=lang;document.documentElement.dir=t.dir;
+ ["title","tab1","tab2","h1","h2","h3","h4","note","add","go","print","back","tab3","h5","bnote","bgen","bload","pvhint","pnote","padd","stale","pnote","h6","cutpr","save"].forEach(k=>{if($(k))$(k).textContent=t[k]});
+ $("stale").textContent=t.stale;
+ $("lang").textContent=t.btn;
+ $("info").innerHTML=["nd","cl","pj","dt"].map(k=>`<label>${t[k]}<input data-inf="${k}" value="${I[k]}"></label>`).join("");
+ $("th").innerHTML=`<tr><th>${t.p}</th><th>${t.len}</th><th>${t.q}</th><th class="n">${t.tl}</th><th></th></tr>`;
+ const opts=s=>PL.map(p=>`<option ${p.n==s?"selected":""}>${p.n}</option>`).join("");
+ $("rows").innerHTML=rows.map((r,i)=>`<tr><td><select data-i="${i}" data-k="p">${opts(r.p)}</select></td>
+  <td><input type="number" step="any" data-i="${i}" data-k="len" value="${r.len}"></td>
+  <td><input type="number" data-i="${i}" data-k="q" value="${r.q}"></td>
+  <td class="n">${((r.len||0)*(r.q||0)).toFixed(1)}</td><td><button class="sec" data-del="${i}">×</button></td></tr>`).join("");
+ $("par").innerHTML=["bl","pa","pf","oth","marge","tva"].map(k=>`<label>${t[k]}<input type="number" step="any" data-par="${k}" value="${P[k]}"></label>`).join("");
+ $("rth").innerHTML=`<tr><th>${t.rp}</th><th class="n">${t.rl}</th><th class="n">${t.rw}</th><th class="n int">${t.rs}</th><th class="n">${t.rb}</th><th class="n">${t.rk}</th><th class="n int">${t.rc}</th></tr>`;
+ $("pth").innerHTML=`<tr><th>${t.pn}</th><th>${t.pw}</th><th>A cm²</th><th>Iy cm⁴</th><th>Wel,y cm³</th><th>iy cm</th><th>Iz cm⁴</th><th>Wel,z cm³</th><th>iz cm</th><th></th></tr>`;
+ $("pf").placeholder=t.psearch;renderProf();
+ $("newp").innerHTML=`<label>${t.pn}<input id="nn" placeholder="${t.pnew}"></label><label>${t.pw}<input id="nw" type="number" step="any"></label>`;
+ $("resbox").hidden=!computed;
+}
+
+// ===== 4) Calcul (seulement quand on appuie sur le bouton) =====
+function calc(){
+ const t=T[lang],BL=P.bl||12,g={};
+ rows.forEach(r=>{
+  const len=r.len||0,q=r.q||0;
+  const o=g[r.p]=g[r.p]||{total:0,pieces:[],extra:0};
+  o.total+=len*q;
+  for(let j=0;j<q;j++){
+   if(len>BL){const f=Math.floor(len/BL);o.extra+=f;const rem=len-f*BL;if(rem>0.001)o.pieces.push(rem)}
+   else if(len>0)o.pieces.push(len);
+  }
+ });
+ let used=0,bought=0,sup=0,html="",cut="";
+ for(const p in g){
+  const o=g[p],kgm=W(p),bins=[];
+  // on range les pièces les plus longues d'abord dans les barres
+  o.pieces.sort((a,b)=>b-a).forEach(x=>{
+   const b=bins.findIndex(r=>r>=x-1e-9);
+   if(b<0){bins.push(BL-x);(o.lay=o.lay||[]).push([x])}else{bins[b]-=x;o.lay[b].push(x)}
+  });
+  const m={};
+  for(let j=0;j<o.extra;j++){const k=String(BL);m[k]=(m[k]||0)+1}
+  (o.lay||[]).forEach(a=>{const k=a.map(v=>+v.toFixed(3)).join("|");m[k]=(m[k]||0)+1});
+  const waste=(o.extra+bins.length)*BL-o.total;
+  cut+=`<h3>${p} — ${t.ch}: ${waste.toFixed(2)} m (${(waste*kgm).toFixed(0)} kg)</h3>`+(o.extra?`<div class="warn">${t.weld}</div>`:"");
+  for(const k in m){
+   const a=k.split("|").map(Number),r=BL-a.reduce((s,v)=>s+v,0);
+   cut+=`<div class="bar"><b>${m[k]} × ${BL} m:</b> <bdi dir="ltr">${a.join(" + ")}</bdi> — ${t.ch} ${Math.max(0,r).toFixed(2)} m<div class="seg">`+a.map(v=>`<span style="width:${v/BL*100}%">${v}</span>`).join("")+(r>0.001?`<span class="ch" style="width:${r/BL*100}%"></span>`:"")+`</div></div>`;
+  }
+  const nb=bins.length+o.extra,ns=Math.ceil(o.total/BL-1e-9),kg=nb*BL*kgm,c=kg*P.pa;
+  used+=o.total*kgm;bought+=kg;sup+=c;
+  html+=`<tr><td>${p}</td><td class="n">${o.total.toFixed(1)}</td><td class="n">${(o.total*kgm).toFixed(0)}</td><td class="n int">${ns}</td><td class="n"><b>${nb}</b></td><td class="n">${kg.toFixed(0)}</td><td class="n int">${Math.round(c).toLocaleString("fr-DZ")}</td></tr>`;
+ }
+ $("res").innerHTML=html;
+ $("cut").innerHTML=cut+`<p class="note">${t.kerf}</p>`;
+ const lab=used*P.pf,sub=sup+lab+P.oth,ht=sub*(1+P.marge/100),tv=ht*P.tva/100;
+ const f=x=>Math.round(x).toLocaleString(lang=="ar"?"ar-DZ-u-nu-latn":"fr-DZ");
+ const line=(a,b,c)=>`<div class="${c||""}"><span>${a}</span><b>${b}</b></div>`;
+ $("sum").innerHTML=line(t.used,f(used),"int")+line(t.bought,f(bought))+line(t.sup,f(sup)+" DA","int")+line(t.lab,f(lab)+" DA","int")+line(t.oth2,f(P.oth)+" DA","int")
+  +line(t.ht,f(ht)+" DA")+line(t.tv,f(tv)+" DA")+`<div class="big"><span>${t.ttc}</span><span>${f(ht+tv)}</span></div>`;
+ stale=false;$("stale").hidden=true;$("resbox").classList.remove("stale");
+}
+let stale=false;
+function markStale(){if(computed){stale=true;$("stale").hidden=false;$("resbox").classList.add("stale")}}
+
+// ===== 5) Événements =====
+function onEdit(e){
+ const d=e.target.dataset;
+ if(d.par!==undefined)P[d.par]=parseFloat(e.target.value)||0;
+ else if(d.inf!==undefined)I[d.inf]=e.target.value;
+ else if(d.i!==undefined){rows[d.i][d.k]=d.k=="p"?e.target.value:(parseFloat(e.target.value)||0)}
+ else if(d.pl!==undefined){const v=e.target.value;if(d.f=="n")PL[d.pl].n=v;else if(v===""||isNaN(parseFloat(v)))delete PL[d.pl][d.f];else PL[d.pl][d.f]=parseFloat(v);savePL();return}
+ else return;
+ markStale();
+}
+document.addEventListener("input",onEdit);
+document.addEventListener("change",e=>{onEdit(e);if(e.target.dataset.i!==undefined&&e.target.dataset.k=="len"||e.target.dataset.k=="q")render()});
+document.addEventListener("click",e=>{
+ const d=e.target.dataset;
+ if(d.del!==undefined){rows.splice(d.del,1);markStale();render()}
+ if(d.pdel!==undefined){PL.splice(d.pdel,1);savePL();render()}
+});
+$("add").onclick=()=>{rows.push({p:PL[0]?PL[0].n:"",len:6,q:1});markStale();render()};
+$("go").onclick=()=>{computed=true;render();calc();$("resbox").scrollIntoView()};
+$("print").onclick=()=>{if(!computed||stale){computed=true;render();calc()}document.body.classList.remove("cut");document.body.classList.add("pv");$("pvbar").hidden=false;window.scrollTo(0,0);if(!HOST)setTimeout(()=>window.print(),300)};
+$("cutpr").onclick=()=>{if(stale){render();calc()}document.body.classList.add("pv","cut");$("pvbar").hidden=false;window.scrollTo(0,0);if(!HOST)setTimeout(()=>window.print(),300)};
+$("save").onclick=()=>{
+ const c=document.documentElement.cloneNode(true);
+ c.querySelector("#saved").textContent=JSON.stringify({rows:rows,P:P,I:I,PL:PL,lang:lang,computed:computed}).replace(/</g,"\\u003c");
+ c.querySelector("body").className="";
+ c.querySelectorAll("script:not(#app):not(#saved)").forEach(x=>x.remove());
+ const name=("devis-"+(I.nd||I.dt)+(I.cl?"-"+I.cl:"")).replace(/[\\/:*?"<>|]/g,"-")+".html",data="<!DOCTYPE html>\n"+c.outerHTML;
+ if(HOST){if(dl)dl.save({filename:name,data:data}).catch(()=>{});return}
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([data],{type:"text/html"}));
+ a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+};
+$("padd").onclick=()=>{const n=$("nn").value.trim(),w=parseFloat($("nw").value);if(n&&w>0){PL.push({n:n,w:w});savePL();render()}};
+$("back").onclick=()=>{document.body.classList.remove("pv","cut");$("pvbar").hidden=true};
+$("pf").oninput=e=>{F=e.target.value.toLowerCase();renderProf()};
+$("lang").onclick=()=>{lang=lang=="fr"?"ar":"fr";const w=stale;render();if(computed){calc();if(w)markStale()}};
+function tab(n){[1,2,3].forEach(k=>{$("pg"+k).hidden=n!=k;$("tab"+k).className=n==k?"on":""});if(n==1){render();if(computed){calc();if(stale)markStale()}}}
+$("tab1").onclick=()=>tab(1);$("tab2").onclick=()=>tab(2);$("tab3").onclick=()=>tab(3);
+$("bgen").onclick=()=>{$("bbox").value=JSON.stringify({v:1,rows:rows,P:P,I:I,PL:PL});try{$("bbox").select()}catch(e){}$("bmsg").textContent=""};
+$("bload").onclick=()=>{try{const d=JSON.parse($("bbox").value);rows.length=0;d.rows.forEach(r=>rows.push(r));Object.assign(P,d.P);Object.assign(I,d.I);PL=d.PL;savePL();computed=false;render();$("bmsg").textContent=T[lang].bok}catch(e){$("bmsg").textContent=T[lang].berr}};
+let dl=null;
+if(HOST){$("save").hidden=true;window.claude.use("downloads").then(d=>{dl=d;$("save").hidden=!d}).catch(()=>{})}
+try{const s=$("saved").textContent.trim();if(s){const d=JSON.parse(s);rows.length=0;d.rows.forEach(r=>rows.push(r));Object.assign(P,d.P);Object.assign(I,d.I);PL=d.PL;lang=d.lang;computed=d.computed}}catch(e){}
+tab(1);
+</script>
+</body>
+</html>
