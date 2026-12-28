@@ -24,7 +24,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:4px;pa
 label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:4px}
 input,select,textarea{font:inherit;padding:7px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
 .tw{overflow-x:auto;margin-bottom:10px}
-#prows input{min-width:72px;padding:4px}#prows td{padding:2px}#prows td:first-child input{min-width:110px}
+#prows input{min-width:72px;padding:4px}#prows td{padding:2px}#prows td:nth-child(2) input{min-width:110px}
 table{border-collapse:collapse;width:100%;min-width:480px}
 th,td{padding:6px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
 .n{text-align:end;font-variant-numeric:tabular-nums}
@@ -41,6 +41,9 @@ th,td{padding:6px;border-bottom:1px solid var(--line);text-align:start;white-spa
 body.pv:not(.cut) #cutbox,body.cut #h3,body.cut #resbox>.tw,body.cut #sum{display:none}
 @media print{body:not(.cut) #cutbox,body.cut #h3,body.cut #resbox>.tw,body.cut #sum{display:none}}
 [hidden]{display:none!important}
+#det svg{display:block;width:100%;max-width:300px;margin:0 auto 10px;color:var(--ink)}
+.kv{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);direction:ltr}
+.kv span:first-child{width:80px;font-weight:700}.kv input{flex:1;min-width:0}.kv b{flex:1;text-align:end}.kv small{width:40px;color:var(--mute)}
 body.pv{background:#fff;color:#000}
 body.pv .noprint,body.pv .int{display:none!important}
 body.pv section{border:0;padding:0}
@@ -76,6 +79,7 @@ body.pv .big{color:#000}
 </div>
 
 <div id="pg2" hidden>
+ <section id="det" hidden></section>
  <section><h2 id="h4"></h2><label><input id="pf"></label><div class="tw"><table><thead id="pth"></thead><tbody id="prows"></tbody></table></div>
  <div class="grid" id="newp"></div><div class="actions"><button id="padd"></button></div>
  <p class="note" id="pnote"></p></section>
@@ -93,9 +97,97 @@ try{const s=localStorage.getItem("profils_v5");if(s)PL=JSON.parse(s);else{const 
 function savePL(){try{localStorage.setItem("profils_v5",JSON.stringify(PL))}catch(e){}}
 function W(name){const p=PL.find(x=>x.n===name);return p?p.w:0}
 
+// ===== Fiche d'un profilé : dimensions h,b,tw,tf,r (mm) =====
+const DIM={};
+[["IPE",[80,100,120,140,160,180,200,220,240,270,300,330,360,400,450,500,550,600],"80,46,3.8,5.2,5;100,55,4.1,5.7,7;120,64,4.4,6.3,7;140,73,4.7,6.9,7;160,82,5,7.4,9;180,91,5.3,8,9;200,100,5.6,8.5,12;220,110,5.9,9.2,12;240,120,6.2,9.8,15;270,135,6.6,10.2,15;300,150,7.1,10.7,15;330,160,7.5,11.5,18;360,170,8,12.7,18;400,180,8.6,13.5,21;450,190,9.4,14.6,21;500,200,10.2,16,21;550,210,11.1,17.2,24;600,220,12,19,24"],
+["HEA",[100,120,140,160,180,200,220,240,260,280,300,320,340,360,400,450,500,550,600,650,700,800,900,1000],"96,100,5,8,12;114,120,5,8,12;133,140,5.5,8.5,12;152,160,6,9,15;171,180,6,9.5,15;190,200,6.5,10,18;210,220,7,11,18;230,240,7.5,12,21;250,260,7.5,12.5,24;270,280,8,13,24;290,300,8.5,14,27;310,300,9,15.5,27;330,300,9.5,16.5,27;350,300,10,17.5,27;390,300,11,19,27;440,300,11.5,21,27;490,300,12,23,27;540,300,12.5,24,27;590,300,13,25,27;640,300,13.5,26,27;690,300,14.5,27,27;790,300,15,28,30;890,300,16,30,30;990,300,16.5,31,30"],
+["HEB",[140,160,180,200,220,240,260,280,300],"140,140,7,12,12;160,160,8,13,15;180,180,8.5,14,15;200,200,9,15,18;220,220,9.5,16,18;240,240,10,17,21;260,260,10,17.5,24;280,280,10.5,18,24;300,300,11,19,27"]
+].forEach(g=>{const v=g[2].split(";");g[1].forEach((n,i)=>DIM[g[0]+" "+n]=v[i].split(",").map(Number))});
+const add=(t,n,str)=>str.split(";").forEach((v,i)=>DIM[t+" "+n[i]+(t=="IPEA"?" A":"")]=v.split(",").map(Number));
+const NI=[80,100,120,140,160,180,200,220,240,260,280,300,320,340,360,380,400,450],NU=[80,100,120,140,160];
+add("IPN",NI,"80,42,3.9,5.9;100,50,4.5,6.8;120,58,5.1,7.7;140,66,5.7,8.6;160,74,6.3,9.5;180,82,6.9,10.4;200,90,7.5,11.3;220,98,8.1,12.2;240,106,8.7,13.1;260,113,9.4,14.1;280,119,10.1,15.2;300,125,10.8,16.2;320,131,11.5,17.3;340,137,12.2,18.3;360,143,13,19.5;380,149,13.7,20.5;400,155,14.4,21.6;450,170,16.2,24.3");
+add("UPN",NU,"80,45,6,8;100,50,6,8.5;120,55,7,9;140,60,7,10;160,65,7.5,10.5");
+[[80,"78,46,3.3,4.2,5"],[100,"98,55,3.6,4.7,7"],[120,"117.6,64,3.8,5.1,7"],[140,"137.4,73,3.8,5.6,7"],[160,"157,82,4,5.9,9"],[180,"177,91,4.3,6.5,9"],[200,"197,100,4.5,7,12"],[220,"217,110,5,7.7,12"],[240,"237,120,5.2,8.3,15"],[270,"267,135,5.5,8.7,15"],[300,"297,150,6.1,9.2,15"],[330,"327,160,6.5,10,18"],[360,"357.6,170,6.6,11.5,18"],[400,"397,180,7,12,21"],[450,"447,190,7.6,13.1,21"],[500,"497,200,8.4,14.5,21"],[550,"547,210,9,15.7,24"],[600,"597,220,9.8,17.5,24"]].forEach(a=>DIM["IPE "+a[0]+" A"]=a[1].split(",").map(Number));
+[[60,6],[70,7],[80,8],[100,10]].forEach(a=>DIM["L "+a[0]+"x"+a[1]]=[a[0],a[0],a[1],a[1]]);
+// catalogue IPN / UPN : A, Iy, Wy, Iz, Wz
+const CAT={};
+const cat=(t,n,str)=>str.split(";").forEach((v,i)=>CAT[t+" "+n[i]]=v.split(",").map(Number));
+cat("IPN",NI,"7.57,77.8,19.5,6.29,3;10.6,171,34.2,12.2,4.88;14.2,328,54.7,21.5,7.41;18.2,573,81.9,35.2,10.7;22.8,935,117,54.7,14.8;27.9,1450,161,81.3,19.8;33.4,2140,214,117,26;39.5,3060,278,162,33.1;46.1,4250,354,221,41.7;53.3,5740,442,288,51;61,7590,542,364,61.2;69,9800,653,451,72.2;77.7,12510,782,555,84.7;86.7,15700,923,674,98.4;97,19610,1090,818,114;107,24010,1260,975,131;118,29210,1460,1160,149;147,45850,2040,1730,203");
+cat("UPN",NU,"11,106,26.5,19.4,6.36;13.5,206,41.2,29.3,8.49;17,364,60.7,43.2,11.1;20.4,605,86.4,62.7,14.8;24,925,116,85.3,18.3");
+const more=(n,w,d)=>{if(d)DIM[n]=d;if(!DEF.some(x=>x.n===n))DEF.push({n:n,w:w})};
+[[100,20.4,100,6,10,12],[120,26.7,120,6.5,11,12],[320,127,320,11.5,20.5,27],[340,134,340,12,21.5,27],[360,142,360,12.5,22.5,27],[400,155,400,13.5,24,27],[450,171,450,14,26,27],[500,187,500,14.5,28,27],[550,199,550,15,29,27],[600,212,600,15.5,30,27],[650,225,650,16,31,27],[700,241,700,17,32,27],[800,262,800,17.5,33,30],[900,291,900,18.5,35,30],[1000,314,1000,19,36,30]].forEach(a=>more("HEB "+a[0],a[1],[a[2],Math.min(a[0],300),a[3],a[4],a[5]]));
+[[180,70,8,11,22,28,1350,150,114,22.4],[200,75,8.5,11.5,25.3,32.2,1910,191,148,27],[220,80,9,12.5,29.4,37.4,2690,245,197,33.6],[240,85,9.5,13,33.2,42.3,3600,300,248,39.6],[260,90,10,14,37.9,48.3,4820,371,317,47.7],[280,95,10,15,41.8,53.3,6280,448,399,57.2],[300,100,10,16,46.2,58.8,8030,535,495,67.8],[320,100,14,17.5,59.5,75.8,10870,679,597,80.6],[350,100,14,16,60.6,77.3,12840,734,570,75],[380,102,13.5,16,63.1,80.4,15760,829,615,78.7],[400,110,14,18,71.8,91.5,20350,1020,846,102]].forEach(a=>{more("UPN "+a[0],a[4],a.slice(0,4));CAT["UPN "+a[0]]=a.slice(5)});
+[[30,3,1.36],[40,4,2.42],[50,5,3.77],[90,9,12.2],[120,12,21.6],[150,15,33.8]].forEach(a=>more("L "+a[0]+"x"+a[1],a[2],[a[0],a[0],a[1],a[1]]));
+["40x40x2","40x40x3","50x50x3","60x60x3","80x80x3","80x80x4","100x100x4","120x120x5","150x150x5","80x40x3","100x50x3","120x60x4","150x100x5","200x100x5"].forEach(n=>{const [h,b,t]=n.split("x").map(Number);more((h==b?"TC ":"TR ")+n,+((h*b-(h-2*t)*(b-2*t))*0.00785).toFixed(2),[h,b,t,t])});
+const DK=["h","b","tw","tf","r"];
+const kind=n=>/^T[CR] /.test(n)?"T":n.startsWith("UPN")?"U":n.startsWith("L ")?"L":n.startsWith("IPN")?"N":"I";
+let view=-1;
+function dims(p){const d=DIM[p.n]||[];const o={};DK.forEach((k,i)=>o[k]=p[k]!==undefined?p[k]:d[i]);return o}
+function props(d,p){
+ const k=kind(p.n),G=p.w,c=CAT[p.n];
+ if(c)return{d:d.h-2*d.tf,A:c[0],G:G,Iy:c[1],Iz:c[3],Wely:c[2],Welz:c[4],iy:Math.sqrt(c[1]/c[0]),iz:Math.sqrt(c[3]/c[0])};
+ if(k=="T"){const h=d.h,b=d.b,t=d.tw;if(!(h>2*t&&b>2*t&&t>0))return null;
+  const A=h*b-(h-2*t)*(b-2*t),Iy=(b*h**3-(b-2*t)*(h-2*t)**3)/12,Iz=(h*b**3-(h-2*t)*(b-2*t)**3)/12;
+  return{A:A/100,G:G,Iy:Iy/1e4,Iz:Iz/1e4,Wely:2*Iy/h/1e3,Welz:2*Iz/b/1e3,iy:Math.sqrt(Iy/A)/10,iz:Math.sqrt(Iz/A)/10}}
+ if(k=="L"){const a=d.h,t=d.tw;if(!(a>t&&t>0))return null;
+  const A=t*(2*a-t),e=(a*a+a*t-t*t)/(2*(2*a-t)),I=(t*(a-e)**3+a*e**3-(a-t)*(e-t)**3)/3;
+  return{A:A/100,G:G,Iy:I/1e4,Iz:I/1e4,Wely:I/(a-e)/1e3,Welz:I/(a-e)/1e3,iy:Math.sqrt(I/A)/10,iz:Math.sqrt(I/A)/10}}
+ if(k=="U"||k=="N")return null;
+ const {h,b,tw,tf}=d,r=d.r||0,P=Math.PI;
+ if(!(h>0&&b>0&&tw>0&&tf>0&&h>2*tf&&b>tw))return null;
+ const hw=h-2*tf,A=2*b*tf+hw*tw+(4-P)*r*r;
+ const Iy=(b*h**3-(b-tw)*hw**3)/12+0.03*r**4+0.2146*r*r*(hw-0.4468*r)**2;
+ const Iz=(2*tf*b**3+hw*tw**3)/12+0.03*r**4+0.2146*r*r*(tw+0.4468*r)**2;
+ return{d:hw-2*r,A:A/100,G:A*0.00785,Iy:Iy/1e4,Iz:Iz/1e4,Wely:2*Iy/h/1e3,Welz:2*Iz/b/1e3,
+  Wply:(tw*h*h/4+(b-tw)*(h-tf)*tf+(4-P)/2*r*r*hw+(3*P-10)/3*r**3)/1e3,
+  Wplz:(b*b*tf/2+hw*tw*tw/4+(10/3-P)*r**3+(2-P/2)*tw*r*r)/1e3,
+  iy:Math.sqrt(Iy/A)/10,iz:Math.sqrt(Iz/A)/10,Avz:(A-2*b*tf+(tw+2*r)*tf)/100}
+}
+function draw(p,d){
+ const k=kind(p.n),h=d.h,b=d.b||h,tw=d.tw,tf=d.tf||tw;
+ if(!(h>0&&b>0&&tw>0))return"";
+ const S=200/Math.max(h,b),H=h*S,B=b*S,w=Math.max(tw*S,5),f=Math.max(tf*S,6),x=150-B/2,y=140-H/2,X=x+B,Y=y+H;
+ const L=(a,b2,c,e,dash)=>`<path stroke-width="1" ${dash?'stroke-dasharray="7 4"':""} d="M${a} ${b2}L${c} ${e}"/>`;
+ const T2=(a,b2,s)=>`<text x="${a}" y="${b2}" fill="currentColor" stroke="none">${s}</text>`;
+ let path,cx=150,cy=140,lab="";
+ if(k=="T"){const t=Math.max(tw*S,4);path=`M${x} ${y}H${X}V${Y}H${x}ZM${x+t} ${y+t}V${Y-t}H${X-t}V${y+t}Z`;lab=T2(x+t+6,y+t+22,"t = "+tw)}
+ else if(k=="L"){path=`M${x} ${y}H${x+w}V${Y-w}H${X}V${Y}H${x}Z`;const e=(h*h+h*tw-tw*tw)/(2*(2*h-tw))*S;cx=x+e;cy=Y-e;
+  lab=T2(x+w+6,y+30,"t = "+tw)}
+ else if(k=="U"){const s=f*0.2;path=`M${x} ${y}H${X}V${y+f-s}L${x+w} ${y+f+s}V${Y-f-s}L${X} ${Y-f+s}V${Y}H${x}Z`;
+  cx=x+(tf*b*b+(h-2*tf)*tw*tw/2)/(2*b*tf+(h-2*tf)*tw)*S;
+  lab=T2(x+w+6,125,"tw")+T2(X+4,y+f,"tf")}
+ else{const a=150-w/2,c=150+w/2,s=k=="N"?f*0.3:0;
+  path=`M${x} ${y}H${X}V${y+f-s}L${c} ${y+f+s}V${Y-f-s}L${X} ${Y-f+s}V${Y}H${x}V${Y-f+s}L${a} ${Y-f-s}V${y+f+s}L${x} ${y+f-s}Z`;
+  lab=T2(a-28,125,"tw")+T2(X+4,y+f,"tf")}
+ return `<svg viewBox="0 0 300 300" fill="none" stroke="currentColor" stroke-width="2" font-size="17"><path d="${path}"/>`
+  +L(x-18,cy,X+12,cy,1)+L(cx,y-16,cx,Y+10,1)+T2(x-30,cy+5,"y")+T2(cx+5,y-8,"z")
+  +L(272,y,272,Y)+L(266,y,278,y)+L(266,Y,278,Y)+T2(280,145,"h")
+  +L(x,Y+22,X,Y+22)+L(x,Y+16,x,Y+28)+L(X,Y+16,X,Y+28)+T2(145,Y+42,"b")+lab+`</svg>`;
+}
+function renderDet(){
+ const p=PL[view];$("det").hidden=!p;if(!p)return;
+ const t=T[lang],d=dims(p);
+ $("det").innerHTML=`<button class="sec" id="dclose">${t.back}</button><h2>${p.n}</h2>`+`<div id="dsvg">${draw(p,d)}</div>`+DK.filter(k=>!/[LT]/.test(kind(p.n))||k=="h"||k=="b"||k=="tw").map(k=>`<div class="kv"><span>${k}</span><input type="number" step="any" data-dim="${k}" value="${d[k]===undefined?"":d[k]}"><small>mm</small></div>`).join("")+`<div id="dres"></div>`;
+ renderRes();
+}
+function renderRes(){
+ const p=PL[view],d=dims(p),x=props(d,p),t=T[lang];
+ $("dsvg").innerHTML=draw(p,d);
+ if(!x){$("dres").innerHTML=`<p class="note">${t.nodim}</p>`;return}
+ $("dres").innerHTML=[["d","d","mm",1],["A","A","cm²"],["G","G","kg/m"],["Iy","Iy","cm⁴"],["Iz","Iz","cm⁴"],["Wel,y","Wely","cm³"],["Wel,z","Welz","cm³"],["Wpl,y","Wply","cm³"],["Wpl,z","Wplz","cm³"],["iy","iy","cm"],["iz","iz","cm"],["Av,z","Avz","cm²"]].filter(a=>x[a[1]]!==undefined).map(a=>`<div class="kv"><span>${a[0]}</span><b>${x[a[1]].toFixed(a[3]||2)}</b><small>${a[2]}</small></div>`).join("");
+}
+
+// ajouter les nouveaux profilés, trier, remplir les cases vides
+function merge(){
+DEF.forEach(d=>{if(!PL.some(p=>p.n===d.n))PL.push(Object.assign({},d))});
+PL.sort((a,b)=>a.n.localeCompare(b.n,"en",{numeric:true}));
+PL.forEach(p=>{const x=props(dims(p),p);if(x)[["A","A"],["Iy","Iy"],["Wy","Wely"],["iy","iy"],["Iz","Iz"],["Wz","Welz"],["iz","iz"]].forEach(a=>{if(p[a[0]]===undefined)p[a[0]]=+x[a[1]].toFixed(2)})});
+}
+merge();
+
 // ===== 2) Textes =====
 const T={
-fr:{dir:"ltr",save:"Enregistrer le devis (fichier)",h6:"Plan de coupe",cutpr:"Fiche atelier",rw:"Poids pièces (kg)",ch:"chute",weld:"pièce plus longue que la barre: à abouter (soudure)",kerf:"Trait de coupe non compté.",btn:"العربية",title:"Devis acier",tab1:"Devis",tab2:"Profilés",tab3:"Sauvegarde",h5:"Sauvegarder et reprendre",bnote:"1) Appuyez sur « Créer le code », copiez tout le texte et gardez-le dans Notes. 2) Pour reprendre: collez le texte ici et appuyez sur « Charger ».",bgen:"Créer le code",bload:"Charger",bok:"Chargé.",berr:"Code invalide.",
+fr:{dir:"ltr",nodim:"Entrez h, b, tw, tf (formules pour sections en I / H uniquement).",save:"Enregistrer le devis (fichier)",h6:"Plan de coupe",cutpr:"Fiche atelier",rw:"Poids pièces (kg)",ch:"chute",weld:"pièce plus longue que la barre: à abouter (soudure)",kerf:"Trait de coupe non compté.",btn:"العربية",title:"Devis acier",tab1:"Devis",tab2:"Profilés",tab3:"Sauvegarde",h5:"Sauvegarder et reprendre",bnote:"1) Appuyez sur « Créer le code », copiez tout le texte et gardez-le dans Notes. 2) Pour reprendre: collez le texte ici et appuyez sur « Charger ».",bgen:"Créer le code",bload:"Charger",bok:"Chargé.",berr:"Code invalide.",
  h1:"Pièces (profilé, longueur d'une pièce, quantité)",h2:"Paramètres",h3:"Achat et prix",h4:"Liste des profilés",
  p:"Profilé",len:"Long. pièce (m)",q:"Qté",tl:"Total (m)",add:"+ Ajouter une ligne",go:"Calculer le devis",print:"Imprimer / Aperçu",back:"← Retour",pvhint:"Pour imprimer ou faire un PDF: menu Export, puis PDF.",
  nd:"N° devis",cl:"Client",pj:"Projet",dt:"Date",
@@ -106,7 +198,7 @@ fr:{dir:"ltr",save:"Enregistrer le devis (fichier)",h6:"Plan de coupe",cutpr:"Fi
  note:"« Barres à acheter » range les pièces dans les barres pour réduire les chutes. Pré-métré indicatif, sans vérification de résistance ni RPA 2024.",
  pn:"Nom",pw:"Poids (kg/m)",pnew:"Nouveau profilé",padd:"Ajouter",preset:"Réinitialiser la liste",
  psearch:"Rechercher un profilé (ex: IPE, HEA 200)",pnote:"Axe fort = y (convention Eurocode). Les modifications sont gardées dans ce navigateur."},
-ar:{dir:"rtl",save:"خبي الدوفي (ملف)",h6:"مخطط القص",cutpr:"ورقة الورشة",rw:"وزن القطع (كغ)",ch:"الضايع",weld:"قطعة أطول من البارة: لازم توصيل (لحام)",kerf:"سمك القص ما راهوش محسوب.",btn:"Français",title:"دوفي الحديد",tab1:"الدوفي",tab2:"البروفيلات",tab3:"حفظ",h5:"حفظ واسترجاع الشغل",bnote:"1) اضغط «Créer le code»، انسخ كل النص واحفظو في Notes. 2) باش تكمل: الصق النص هنا واضغط «Charger».",bgen:"Créer le code",bload:"Charger",bok:"تم التحميل.",berr:"الكود غير صحيح.",
+ar:{dir:"rtl",nodim:"دخّل h و b و tw و tf (الحساب غير للمقاطع I و H).",save:"خبي الدوفي (ملف)",h6:"مخطط القص",cutpr:"ورقة الورشة",rw:"وزن القطع (كغ)",ch:"الضايع",weld:"قطعة أطول من البارة: لازم توصيل (لحام)",kerf:"سمك القص ما راهوش محسوب.",btn:"Français",title:"دوفي الحديد",tab1:"الدوفي",tab2:"البروفيلات",tab3:"حفظ",h5:"حفظ واسترجاع الشغل",bnote:"1) اضغط «Créer le code»، انسخ كل النص واحفظو في Notes. 2) باش تكمل: الصق النص هنا واضغط «Charger».",bgen:"Créer le code",bload:"Charger",bok:"تم التحميل.",berr:"الكود غير صحيح.",
  h1:"القطع (البروفيل، طول القطعة، العدد)",h2:"المعاملات",h3:"الشراء والسعر",h4:"قائمة البروفيلات",
  p:"البروفيل",len:"طول القطعة (م)",q:"العدد",tl:"المجموع (م)",add:"+ زيد سطر",go:"احسب الدوفي",print:"طباعة / معاينة",back:"← رجوع",pvhint:"للطباعة أو PDF: قائمة Export ثم PDF.",
  nd:"رقم الدوفي",cl:"الزبون",pj:"المشروع",dt:"التاريخ",
@@ -126,7 +218,7 @@ const $=id=>document.getElementById(id);
 // ===== 3) Affichage =====
 let F="";
 function renderProf(){
- $("prows").innerHTML=PL.map((p,i)=>({p:p,i:i})).filter(x=>x.p.n.toLowerCase().indexOf(F)>=0).map(x=>`<tr><td><input data-pl="${x.i}" data-f="n" value="${x.p.n}"></td>`+K.slice(1).map(k=>`<td><input type="number" step="any" data-pl="${x.i}" data-f="${k}" value="${x.p[k]===undefined?"":x.p[k]}"></td>`).join("")+`<td><button class="sec" data-pdel="${x.i}">×</button></td></tr>`).join("");
+ $("prows").innerHTML=PL.map((p,i)=>({p:p,i:i})).filter(x=>x.p.n.toLowerCase().indexOf(F)>=0).map(x=>`<tr><td><button data-view="${x.i}">📐</button></td><td><input data-pl="${x.i}" data-f="n" value="${x.p.n}"></td>`+K.slice(1).map(k=>`<td><input type="number" step="any" data-pl="${x.i}" data-f="${k}" value="${x.p[k]===undefined?"":x.p[k]}"></td>`).join("")+`<td><button class="sec" data-pdel="${x.i}">×</button></td></tr>`).join("");
 }
 function render(){
  const t=T[lang];
@@ -143,10 +235,11 @@ function render(){
   <td class="n">${((r.len||0)*(r.q||0)).toFixed(1)}</td><td><button class="sec" data-del="${i}">×</button></td></tr>`).join("");
  $("par").innerHTML=["bl","pa","pf","oth","marge","tva"].map(k=>`<label>${t[k]}<input type="number" step="any" data-par="${k}" value="${P[k]}"></label>`).join("");
  $("rth").innerHTML=`<tr><th>${t.rp}</th><th class="n">${t.rl}</th><th class="n">${t.rw}</th><th class="n int">${t.rs}</th><th class="n">${t.rb}</th><th class="n">${t.rk}</th><th class="n int">${t.rc}</th></tr>`;
- $("pth").innerHTML=`<tr><th>${t.pn}</th><th>${t.pw}</th><th>A cm²</th><th>Iy cm⁴</th><th>Wel,y cm³</th><th>iy cm</th><th>Iz cm⁴</th><th>Wel,z cm³</th><th>iz cm</th><th></th></tr>`;
+ $("pth").innerHTML=`<tr><th></th><th>${t.pn}</th><th>${t.pw}</th><th>A cm²</th><th>Iy cm⁴</th><th>Wel,y cm³</th><th>iy cm</th><th>Iz cm⁴</th><th>Wel,z cm³</th><th>iz cm</th><th></th></tr>`;
  $("pf").placeholder=t.psearch;renderProf();
  $("newp").innerHTML=`<label>${t.pn}<input id="nn" placeholder="${t.pnew}"></label><label>${t.pw}<input id="nw" type="number" step="any"></label>`;
  $("resbox").hidden=!computed;
+ renderDet();
 }
 
 // ===== 4) Calcul (seulement quand on appuie sur le bouton) =====
@@ -197,6 +290,7 @@ function markStale(){if(computed){stale=true;$("stale").hidden=false;$("resbox")
 // ===== 5) Événements =====
 function onEdit(e){
  const d=e.target.dataset;
+ if(d.dim!==undefined){const v=parseFloat(e.target.value);if(isNaN(v))delete PL[view][d.dim];else PL[view][d.dim]=v;savePL();renderRes();return}
  if(d.par!==undefined)P[d.par]=parseFloat(e.target.value)||0;
  else if(d.inf!==undefined)I[d.inf]=e.target.value;
  else if(d.i!==undefined){rows[d.i][d.k]=d.k=="p"?e.target.value:(parseFloat(e.target.value)||0)}
@@ -208,8 +302,10 @@ document.addEventListener("input",onEdit);
 document.addEventListener("change",e=>{onEdit(e);if(e.target.dataset.i!==undefined&&e.target.dataset.k=="len"||e.target.dataset.k=="q")render()});
 document.addEventListener("click",e=>{
  const d=e.target.dataset;
+ if(d.view!==undefined){view=+d.view;renderDet();$("det").scrollIntoView()}
+ if(e.target.id=="dclose"){view=-1;renderDet()}
  if(d.del!==undefined){rows.splice(d.del,1);markStale();render()}
- if(d.pdel!==undefined){PL.splice(d.pdel,1);savePL();render()}
+ if(d.pdel!==undefined){PL.splice(d.pdel,1);view=-1;savePL();render()}
 });
 $("add").onclick=()=>{rows.push({p:PL[0]?PL[0].n:"",len:6,q:1});markStale();render()};
 $("go").onclick=()=>{computed=true;render();calc();$("resbox").scrollIntoView()};
@@ -234,10 +330,10 @@ $("lang").onclick=()=>{lang=lang=="fr"?"ar":"fr";const w=stale;render();if(compu
 function tab(n){[1,2,3].forEach(k=>{$("pg"+k).hidden=n!=k;$("tab"+k).className=n==k?"on":""});if(n==1){render();if(computed){calc();if(stale)markStale()}}}
 $("tab1").onclick=()=>tab(1);$("tab2").onclick=()=>tab(2);$("tab3").onclick=()=>tab(3);
 $("bgen").onclick=()=>{$("bbox").value=JSON.stringify({v:1,rows:rows,P:P,I:I,PL:PL});try{$("bbox").select()}catch(e){}$("bmsg").textContent=""};
-$("bload").onclick=()=>{try{const d=JSON.parse($("bbox").value);rows.length=0;d.rows.forEach(r=>rows.push(r));Object.assign(P,d.P);Object.assign(I,d.I);PL=d.PL;savePL();computed=false;render();$("bmsg").textContent=T[lang].bok}catch(e){$("bmsg").textContent=T[lang].berr}};
+$("bload").onclick=()=>{try{const d=JSON.parse($("bbox").value);rows.length=0;d.rows.forEach(r=>rows.push(r));Object.assign(P,d.P);Object.assign(I,d.I);PL=d.PL;merge();savePL();computed=false;render();$("bmsg").textContent=T[lang].bok}catch(e){$("bmsg").textContent=T[lang].berr}};
 let dl=null;
 if(HOST){$("save").hidden=true;window.claude.use("downloads").then(d=>{dl=d;$("save").hidden=!d}).catch(()=>{})}
-try{const s=$("saved").textContent.trim();if(s){const d=JSON.parse(s);rows.length=0;d.rows.forEach(r=>rows.push(r));Object.assign(P,d.P);Object.assign(I,d.I);PL=d.PL;lang=d.lang;computed=d.computed}}catch(e){}
+try{const s=$("saved").textContent.trim();if(s){const d=JSON.parse(s);rows.length=0;d.rows.forEach(r=>rows.push(r));Object.assign(P,d.P);Object.assign(I,d.I);PL=d.PL;merge();lang=d.lang;computed=d.computed}}catch(e){}
 tab(1);
 </script>
 </body>
